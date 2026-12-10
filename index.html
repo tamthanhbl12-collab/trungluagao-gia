@@ -172,6 +172,7 @@ if(auth){
  offs.forEach(f=>f());offs=[];me=null;SP={};US={};LS={};
  if($('noacc').open)$('noacc').close();
  if(!u){$('app').classList.add('hide');$('lock').classList.remove('hide');$('who').textContent='';$('bOut').classList.add('hide');$('bTl').classList.add('hide');if(!$('setup').open&&!$('login').open)$('login').showModal();
+  if(pend.rev){pend.rev=0;$('l_msg').style.color='';$('l_msg').textContent='Mật khẩu đã được đổi hoặc tài khoản đã thay đổi, vui lòng đăng nhập lại.'}
   if(pend.exp){pend.exp=0;$('l_msg').style.color='';$('l_msg').textContent='Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'}
   if(pend.sent){var ps=pend.sent;pend.sent=null;$('l_ok').classList.remove('hide');$('l_zalo').href='https://zalo.me/0962120839?text='+encodeURIComponent('Chào cửa hàng, tôi '+ps.name+' (SĐT '+ps.sdt+') vừa xin mật khẩu xem giá. Nhờ cửa hàng gửi giúp.');document.querySelector('[data-lt=pw]').click()}
   return}
@@ -196,7 +197,7 @@ function dangky(){var n=$('r_n').value.trim(),sd=pnum($('r_s').value);$('l_msg')
  auth.createUserWithEmailAndPassword(sd+'@gbl.app',pw).catch(er=>{pend.reg=null;$('l_msg').textContent=/email-already/.test(er.code||'')?'Số điện thoại này đã gửi yêu cầu hoặc đã có tài khoản. Hãy nhắn Zalo cho cửa hàng để được cấp mật khẩu.':vnErr(er)})}
 function mkdoi(){var u=auth.currentUser,pw=u&&localStorage.getItem('mkpw_'+u.uid);$('p_o').value=pw||'';$('p_n').value='';$('p_msg').textContent='';$('pdlg').showModal()}
 function quen(){var v=$('l_u').value.trim().toLowerCase();if(!/@/.test(v)){$('l_msg').style.color='';$('l_msg').textContent='Đăng ký bằng số điện thoại thì không tự lấy lại được mật khẩu. Hãy nhắn Zalo cho cửa hàng để được cấp lại.';return}
- auth.sendPasswordResetEmail(v).then(()=>{$('l_msg').style.color='#1b6b3a';$('l_msg').textContent='Đã gửi email đặt lại mật khẩu. Kiểm tra hộp thư (cả thư rác).'}).catch(e=>{$('l_msg').style.color='';$('l_msg').textContent=vnErr(e)})}
+ auth.sendPasswordResetEmail(v).then(()=>{localStorage.removeItem('lk_'+v.replace(/\s+/g,''));localStorage.removeItem('lk_all');$('l_msg').style.color='#1b6b3a';$('l_msg').textContent='Đã gửi email đặt lại mật khẩu. Kiểm tra hộp thư (cả thư rác).'}).catch(e=>{$('l_msg').style.color='';$('l_msg').textContent=vnErr(e)})}
 var FRESH=false,MYSID='',HBT=null;
 function dvName(){var u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'điện thoại Android':/Windows/.test(u)?'máy tính Windows':/Mac/.test(u)?'máy Mac':'thiết bị lạ'}
 function sLog(p,key,tx){try{R.child('lichsu').push({t:Date.now(),u:p.name||key,act:'dn_la',ma:'',ten:tx})}catch(e){}}
@@ -224,8 +225,14 @@ function startSess(key){var ref=R.child('phien/'+key),seen='',out=false;
    var ok=confirm('⚠ CÓ NGƯỜI ĐĂNG NHẬP TÀI KHOẢN CỦA BẠN\n\nThiết bị: '+rq.ua+'\nLúc: '+new Date(rq.t).toLocaleTimeString('vi-VN')+'\n\nBấm OK nếu CHÍNH BẠN vừa đăng nhập (máy này sẽ tự đăng xuất).\nBấm Hủy nếu KHÔNG PHẢI bạn.');
    if(ok)ref.update({sid:rq.sid,ans:{rid:rq.rid,ok:true},req:null}).catch(function(){});else ref.update({ans:{rid:rq.rid,ok:false},req:null}).catch(function(){})},60)}};
  ref.on('value',fn,function(){});offs.push(function(){ref.off('value',fn);clearInterval(HBT)})}
+var LK_N=5,LK_ALL=10,LK_MIN=15;
+function lkGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')||{n:0,t:0}}catch(e){return{n:0,t:0}}}
+function lkLeft(k,max){var o=lkGet(k);if(o.n<max)return 0;var r=o.t+LK_MIN*6e4-Date.now();if(r<=0){localStorage.removeItem(k);return 0}return r}
+function lkMsg(r){return'Đã khóa đăng nhập '+Math.ceil(r/6e4)+' phút do nhập sai quá nhiều lần. Quên mật khẩu thì bấm "Quên mật khẩu" hoặc nhắn Zalo 0962120839.'}
+function lkFail(id){[['lk_'+id],['lk_all']].forEach(function(a){var o=lkGet(a[0]);o.n=(Date.now()-o.t>LK_MIN*6e4&&o.n<(a[0]=='lk_all'?LK_ALL:LK_N)?0:o.n)+1;o.t=Date.now();localStorage.setItem(a[0],JSON.stringify(o))})}
 function dnPass(){FRESH=true;var v=$('l_u').value.trim(),p=$('l_p').value;if(!v||!p)return;$('l_msg').style.color='';$('l_msg').textContent='';
- auth.signInWithEmailAndPassword(v.indexOf('@')>0?v.toLowerCase():(/^[+\d][\d\s.\-()]*$/.test(v)?pnum(v)+'@gbl.app':mailOf(v)),p).then(()=>{$('l_p').value=''}).catch(e=>$('l_msg').textContent=vnErr(e))}
+ var lid=v.toLowerCase().replace(/\s+/g,''),lr=Math.max(lkLeft('lk_'+lid,LK_N),lkLeft('lk_all',LK_ALL));if(lr>0){$('l_msg').textContent=lkMsg(lr);return}
+ auth.signInWithEmailAndPassword(v.indexOf('@')>0?v.toLowerCase():(/^[+\d][\d\s.\-()]*$/.test(v)?pnum(v)+'@gbl.app':mailOf(v)),p).then(()=>{$('l_p').value='';localStorage.removeItem('lk_'+lid);localStorage.removeItem('lk_all')}).catch(function(e){var m=vnErr(e);if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(e.code||'')){lkFail(lid);var o=lkGet('lk_'+lid),l2=Math.max(lkLeft('lk_'+lid,LK_N),lkLeft('lk_all',LK_ALL));m=l2>0?lkMsg(l2):m+' (còn '+(LK_N-o.n)+' lần thử)'}$('l_msg').textContent=m})}
 function dnGoogle(){$('l_msg').textContent='';var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
  auth.signInWithPopup(p).catch(function(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))auth.signInWithRedirect(p);else $('l_msg').textContent=vnErr(e)})}
 function guiMa(){var n=normPhone($('ph_n').value);$('l_msg').textContent='';if(!/^\+\d{9,15}$/.test(n)){$('l_msg').textContent='Số điện thoại không đúng';return}
@@ -247,7 +254,7 @@ function enter2(key,p,u){me={id:key,name:p.name||key,role:p.role,q:p.q||{},pw:u.
  cn.on('value',pf);offs.push(()=>cn.off('value',pf));
  var vf=()=>{pr.update({v:!document.hidden,vt:TS}).catch(()=>{})};document.addEventListener('visibilitychange',vf);window.addEventListener('pagehide',vf);offs.push(()=>{document.removeEventListener('visibilitychange',vf);window.removeEventListener('pagehide',vf)});
  if(me.role=='admin')on(R.child('online'),s=>{ON=s.val()||{};var n=Object.keys(ON).filter(k=>ON[k].on&&ON[k].v!==false).length,n2=Object.keys(ON).filter(k=>ON[k].on&&ON[k].v===false).length;$('bO').textContent='🟢 Đang truy cập ('+n+')'+(n2?' 🟡'+n2:'');if(view=='on')drawOn()});
- chkExp();clearInterval(expT);expT=setInterval(chkExp,300000);
+ chkExp();clearInterval(expT);expT=setInterval(chkExp,120000);
  if(me.role=='moi'){var ch=R.child('cohang'),cf=function(sn){COH=sn.val()||{};COHL=true;draw()};ch.on('value',cf,function(){});offs.push(function(){ch.off('value',cf)});var ml={};on(R.child('giamoi/'+me.id),s=>{GM=s.val()||{};Object.keys(GM).forEach(k=>{if(!ml[k]){ml[k]=1;var r=R.child('sp/'+k),f=sn=>{if(sn.exists())SP[k]=sn.val();else delete SP[k];draw()};r.on('value',f,()=>{});offs.push(()=>r.off('value',f))}});Object.keys(ml).forEach(k=>{if(GM[k]==null){delete SP[k];delete ml[k]}});draw()})}
  else{if(isA()){var ch2=R.child('cohang'),cf2=function(sn){COH=sn.val()||{};COHL=true;syncCoh()};ch2.on('value',cf2,function(){});offs.push(function(){ch2.off('value',cf2)})}on(R.child('sp'),s=>{SP=s.val()||{};draw();syncGn();syncCoh()});if(can('gia_goc'))on(R.child('gia'),s=>{GIA=s.val()||{};draw();syncGn()});if(can('ls'))on(R.child('lichsu').limitToLast(300),s=>{LS=s.val()||{};if(view=='ls')drawLs()});
   if(can('tk')&&me.role!='moi'){var tr=R.child('tonkho'),tf=sn=>{TK=sn.val()||{};TKERR=false;syncCoh();if(view=='tk')drawTk();else if(view=='sp')draw();else if(view=='ps')drawPsT()};tr.on('value',tf,()=>{TKERR=true;if(view=='tk')drawTk()});offs.push(()=>tr.off('value',tf))}
@@ -383,7 +390,7 @@ function drawSsT(){var rows=ssRows();var h='<table><tr><th>Mã · Tên</th><th>G
 function xuatSs(){function q(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}var rows=[['Mã','Tên','Giá gốc'].concat(ssSel.map(u=>US[u].name))].concat(ssRows().map(k=>[SP[k].ma,SP[k].ten,GIA[k]||0].concat(ssSel.map(u=>{var c=ssCell(u,k);return c.v!=null?c.v:c.t}))));
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='so-sanh-gia.csv';a.click()}
 var LIM={moi:864e5,xem:864e5,nv:1728e5,admin:6048e5};
-function chkExp(){var u=auth.currentUser;if(!u||!me)return;u.getIdTokenResult().then(r=>{if(Date.now()-Date.parse(r.authTime)>(LIM[me.role]||864e5)){pend.exp=1;doOut()}}).catch(()=>{})}
+function chkExp(){var u=auth.currentUser;if(!u||!me)return;pend.rev=1;u.getIdToken(true).then(function(){pend.rev=0}).catch(function(e){if(!/user-token-expired|user-disabled|user-not-found|invalid-user-token|requires-recent/.test((e&&e.code)||'')){pend.rev=0;return}try{auth.signOut()}catch(x){}});u.getIdTokenResult().then(r=>{if(Date.now()-Date.parse(r.authTime)>(LIM[me.role]||864e5)){pend.exp=1;doOut()}}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkExp()});
 function doOut(){clearInterval(expT);var pr=me&&R.child('online/'+me.id);(pr?pr.set({name:me.name,role:me.role,on:false,t:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{}):Promise.resolve()).then(()=>auth.signOut())}
 function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return 'vừa xong';if(m<60)return m+' phút trước';if(m<1440)return Math.round(m/60)+' giờ trước';return Math.round(m/1440)+' ngày trước'}
