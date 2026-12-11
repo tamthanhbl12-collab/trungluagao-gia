@@ -1,7 +1,10 @@
 {
  "name": "Thức ăn · Bắp · Lúa · Phụ phẩm",
  "short_name": "Trung Lúa Gạo",
+ "id": "/",
+ "scope": "/",
  "start_url": "./index.html",
+ "display_override": ["standalone"],
  "display": "standalone",
  "background_color": "#1b6b3a",
  "theme_color": "#1b6b3a",
