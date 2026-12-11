@@ -158,7 +158,7 @@ function normPhone(s){s=String(s||'').replace(/[\s.\-()]/g,'');if(s[0]=='0')s='+
 function keyFor(u){var p=u.providerData&&u.providerData[0]?u.providerData[0].providerId:'';
  if(p=='google.com')return 'g_'+ekey(u.email);if(p=='phone')return 'p_'+u.phoneNumber;var m=u.email||'';return /@gbl\.app$/.test(m)?'u_'+ekey(m.replace('@gbl.app','')):'e_'+ekey(m)}
 function labelFor(u){var p=u.providerData[0].providerId;return p=='google.com'?u.email:p=='phone'?u.phoneNumber:(u.email||'').replace('@gbl.app','')}
-var isnv=location.hash=='#nv';document.body.classList.toggle('isnv',isnv);
+var isnv=location.hash=='#nv';document.body.classList.toggle('isnv',isnv);window.addEventListener('hashchange',function(){isnv=location.hash=='#nv';document.body.classList.toggle('isnv',isnv)});
 function showErr(e){var b=$('err');b.style.display='block';b.innerHTML='Lỗi: '+esc(e.message||e)}
 function vnErr(e){var c=e.code||'',m=e.message||'';if(/popup-closed|cancelled/.test(c))return'';
  if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(c))return'Sai tên đăng nhập hoặc mật khẩu';if(/weak-password/.test(c))return'Mật khẩu phải từ 6 ký tự';if(/email-already/.test(c))return'Email này đã đăng ký, hãy đăng nhập hoặc bấm Quên mật khẩu';if(/invalid-email/.test(c))return'Email không đúng';
@@ -234,7 +234,7 @@ function dnPass(){FRESH=true;var v=$('l_u').value.trim(),p=$('l_p').value;if(!v|
  var lid=v.toLowerCase().replace(/\s+/g,''),lr=Math.max(lkLeft('lk_'+lid,LK_N),lkLeft('lk_all',LK_ALL));if(lr>0){$('l_msg').textContent=lkMsg(lr);return}
  auth.signInWithEmailAndPassword(v.indexOf('@')>0?v.toLowerCase():(/^[+\d][\d\s.\-()]*$/.test(v)?pnum(v)+'@gbl.app':mailOf(v)),p).then(()=>{$('l_p').value='';localStorage.removeItem('lk_'+lid);localStorage.removeItem('lk_all')}).catch(function(e){var m=vnErr(e);if(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(e.code||'')){lkFail(lid);var o=lkGet('lk_'+lid),l2=Math.max(lkLeft('lk_'+lid,LK_N),lkLeft('lk_all',LK_ALL));m=l2>0?lkMsg(l2):m+' (còn '+(LK_N-o.n)+' lần thử)'}$('l_msg').textContent=m})}
 function dnGoogle(){$('l_msg').textContent='';var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
- auth.signInWithPopup(p).catch(function(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))auth.signInWithRedirect(p);else $('l_msg').textContent=vnErr(e)})}
+ $('l_msg').style.color='';auth.signInWithPopup(p).then(function(r){$('l_msg').style.color='#1b6b3a';$('l_msg').textContent='Đã đăng nhập Google ('+((r&&r.user&&r.user.email)||'')+'), đang kiểm tra quyền...'}).catch(function(e){var c=e.code||'';if(/popup-blocked|operation-not-supported/.test(c))auth.signInWithRedirect(p);else if(/popup-closed|cancelled-popup/.test(c)){$('l_msg').style.color='';$('l_msg').textContent='Cửa sổ Google đã đóng trước khi xong ('+c+'). Hãy chọn tài khoản Gmail và bấm Tiếp tục, đừng đóng cửa sổ.'}else{$('l_msg').style.color='';$('l_msg').textContent=vnErr(e)+' ['+c+']'}})}
 function guiMa(){var n=normPhone($('ph_n').value);$('l_msg').textContent='';if(!/^\+\d{9,15}$/.test(n)){$('l_msg').textContent='Số điện thoại không đúng';return}
  try{if(!recap)recap=new firebase.auth.RecaptchaVerifier('ph_send',{size:'invisible'})}catch(e){$('l_msg').textContent=vnErr(e);return}
  auth.signInWithPhoneNumber(n,recap).then(function(c){conf=c;$('ph_code').classList.remove('hide');$('l_msg').textContent='Đã gửi mã, nhập mã 6 số.'}).catch(function(e){$('l_msg').textContent=vnErr(e);try{recap.clear();recap=null}catch(x){}})}
