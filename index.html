@@ -340,7 +340,7 @@ function qDef(k){var u=US[k],d={};d.hang=Object.assign({},u.q&&u.q.hang);d.nhom=
 function drawQ(){var us=Object.keys(US).filter(k=>['sa','nv','xem','moi'].indexOf(US[k].role)>=0&&(me.role=='admin'||US[k].role!='sa'));if(!qSel||!US[qSel]||us.indexOf(qSel)<0)qSel=us[0]||null;var h='<button style="margin-bottom:8px" onclick="tab(\'sp\')">← Quay lại</button>';
  if(!qSel){$('qv').innerHTML=h+'<p style="color:#777">Chưa có sub admin, nhân viên, người xem hoặc khách sỉ. Thêm ở mục 👤 Người dùng hoặc ➕ Thêm khách / NV.</p>';return}
  if(qFor!=qSel){QD=qDef(qSel);qFor=qSel}var u=US[qSel];
- h+='<div class="row" style="margin-bottom:8px;align-items:center"><span>Phân quyền xem thông tin mã, công ty và sản phẩm cho:</span><select id="q_u" onchange="qSel=this.value;drawQ()" style="flex:1">'+us.map(k=>'<option value="'+k+'"'+(k==qSel?' selected':'')+'>'+esc(US[k].name)+' ('+ROLEN[US[k].role]+')</option>').join('')+'</select></div>';
+ h+='<div class="row" style="margin-bottom:8px;align-items:center"><span>Phân quyền xem thông tin mã, công ty và sản phẩm cho:</span><select id="q_u" onchange="qSel=this.value;drawQ()" style="flex:0 1 240px;min-width:150px;width:auto">'+us.map(k=>'<option value="'+k+'"'+(k==qSel?' selected':'')+'>'+esc(US[k].name)+' ('+ROLEN[US[k].role]+')</option>').join('')+'</select><button class="pri" style="width:auto;padding:8px 14px;flex:none" onclick="if(qSel)xemThu(qSel)">👁 Xem thử</button></div>';
  if(u.role=='moi'&&u.chua)h+='<div style="background:#fde8e8;color:#8a1c1c;border-radius:10px;padding:10px;margin-bottom:8px;font-weight:700">⏳ Khách này mới tạo, CHƯA đăng nhập được. Chỉnh quyền xong bấm 💾 Lưu tất cả để cho phép khách vào xem.</div>';
  if(u.role=='moi')h+=pgBar('q');
  h+=''
