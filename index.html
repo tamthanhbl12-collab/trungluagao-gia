@@ -620,7 +620,7 @@ function khQ(){return khBtn()&&can('khoslg')}
 function khBtn(){return !!me&&me.role=='moi'&&can('khoco')&&(COHL||Object.keys(TK).length>0)}
 function syncCoh(){if(!isA()||!COHL||TKERR||!Object.keys(SP).length)return;var up={},n=0;Object.keys(SP).forEach(function(k){var w=(TK[k]&&TK[k].sl>0)?TK[k].sl:0,h=COH[k]===true?-1:(+COH[k]||0);if(w!==h){up['cohang/'+k]=w>0?w:null;n++}});Object.keys(COH).forEach(function(k){if(!SP[k]&&COH[k]){up['cohang/'+k]=null;n++}});if(n)R.update(up).catch(function(){})}
 function tkAll(){return !!me&&(isA()||can('tk_all'))}
-var DH={},DHERR=false,dhD=[],dhWk='0',dhSt='0',dhV='ma',dhMsg='';
+var DH={},DHERR=false,dhD=[],dhWk='all',dhSt='',dhV='ma',dhMsg='';
 function dhOn(){return !!me&&me.role!='moi'&&can('dh')}
 function dhT(t){var d=new Date(t),p=function(n){return(n<10?'0':'')+n};return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes())}
 function dhWeekR(w){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+(w=='-1'?-7:0));var s=d.getTime();return[s,s+7*864e5]}
@@ -643,7 +643,7 @@ function dhSave(){var m=$('dh_msg'),kh=$('dh_kh').value.trim(),dc=$('dh_dc').val
  var ls=dhD.filter(function(e){return gnNum(e.sl)>0&&SP[e.k]});if(!kh){m.textContent='Chưa nhập tên khách';return}if(!ls.length){m.textContent='Chưa nhập số lượng';return}
  var up={},t=Date.now();ls.forEach(function(e,i){var x=SP[e.k],key=R.child('dathang').push().key;up['dathang/'+key]={t:t+i,u:me.name,kh:kh,dc:dc,k:e.k,ma:x.ma,ten:x.ten,cty:co(x),sl:gnNum(e.sl),tt:0}});
  if(khOn()&&!khFind(kh)){var nk=R.child('khach').push().key;up['khach/'+nk]={ten:kh,sdt:'',dc:dc,loai:'',qm:'',gc:'',t:t,u:me.name}}
- R.update(up).then(function(){dhD=[];$('dh_kh').value='';$('dh_dc').value='';delete $('dh_dc').dataset.auto;dhKhPick('');dhDr();ls.forEach(function(e){var x=SP[e.k];log('dh_them',x.ma,'· khách '+kh+' · '+gnNum(e.sl)+' bao'+(dc?' · '+dc:''))});m.style.color='#14532d';m.textContent='✔ Đã lưu '+ls.length+' mã cho '+kh}).catch(function(e){m.style.color='';showErr(e)})}
+ R.update(up).then(function(){dhD=[];$('dh_kh').value='';$('dh_dc').value='';delete $('dh_dc').dataset.auto;dhKhPick('');dhDr();ls.forEach(function(e){var x=SP[e.k];log('dh_them',x.ma,'· khách '+kh+' · '+gnNum(e.sl)+' bao'+(dc?' · '+dc:''))});m.style.color='#14532d';m.textContent='✔ Đã lưu '+ls.length+' mã cho '+kh}).catch(function(e){m.style.color='';m.textContent='Lỗi lưu: '+(e.message||e);showErr(e)})}
 function dhTog(id){var d=DH[id];if(!d)return;R.child('dathang/'+id).update(d.tt?{tt:0,td:null}:{tt:1,td:me.name+' '+dhT(Date.now())}).then(function(){log(d.tt?'dh_bo':'dh_dat',d.ma,'· khách '+d.kh+' · '+d.sl+' bao')}).catch(showErr)}
 function dhDel(id){var d=DH[id];if(!d||d.u!=me.name)return;if(confirm('Xóa dòng '+d.kh+' · '+d.ma+' · '+d.sl+' bao?'))R.child('dathang/'+id).remove().then(function(){log('dh_xoa',d.ma,'· khách '+d.kh+' · '+d.sl+' bao')}).catch(showErr)}
 function nm(x){x=String(x==null?'':x);return(me&&me.role=='admin')?x:x.replace(/trungluagao@gmail\.com/ig,'Trungluagao')}
@@ -664,11 +664,11 @@ function dhRow(d,v){var cn=dhNo(),mine=d.u==me.name,btn=function(on,tx,fn){retur
 function dhList(){var o=$('dh_list');if(!o)return;if(DHERR){drawDh();return}
  if(dhV=='no'||dhV=='thang'){if(!dhNo()){dhV='ma'}}
  if(dhV=='no'){dhListNo(o);return}if(dhV=='thang'){dhListThang(o);return}
- var rg=dhWk=='all'?null:dhWeekR(dhWk),a=dhAll().filter(function(d){return(!rg||(d.t>=rg[0]&&d.t<rg[1]))&&(dhSt==''||(dhSt=='1')==!!d.tt)}).sort(function(x,y){return y.t-x.t});
- if(!a.length){o.innerHTML='<p style="color:#888">Chưa có dòng nào.</p>';return}
- var g={},tot=0,nk={};a.forEach(function(d){var k=dhV=='ma'?(d.k||d.ma):d.kh;(g[k]=g[k]||[]).push(d);tot+=+d.sl||0;nk[d.kh]=1});
+ var rg=dhWk=='all'?null:dhWeekR(dhWk),all0=dhAll(),a=all0.filter(function(d){return(!rg||(d.t>=rg[0]&&d.t<rg[1]))&&(dhSt==''||(dhSt=='1')==!!d.tt)}).sort(function(x,y){return y.t-x.t});
+ if(!a.length){o.innerHTML='<p style="color:#888">Chưa có dòng nào'+(all0.length?' theo bộ lọc này. <a href="#" onclick="dhWk=\'all\';dhSt=\'\';drawDh();return false">Xem tất cả '+all0.length+' dòng</a>':'')+'.</p>';return}
+ var hid=all0.length-a.length,g={},tot=0,nk={};a.forEach(function(d){var k=dhV=='ma'?(d.k||d.ma):d.kh;(g[k]=g[k]||[]).push(d);tot+=+d.sl||0;nk[d.kh]=1});
  var ks=Object.keys(g).sort(function(x,y){return dhV=='ma'?String(g[x][0].ma).localeCompare(String(g[y][0].ma),'vi',{numeric:true}):x.localeCompare(y,'vi')});
- o.innerHTML='<div style="background:#e5f0e7;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px">'+a.length+' dòng · '+Object.keys(nk).length+' khách · tổng <b>'+tn(tot)+'</b> bao</div>'+ks.map(function(k){var L=g[k],s=L.reduce(function(n,d){return n+(+d.sl||0)},0),d0=L[0];return'<div style="background:var(--iv);border-radius:10px;padding:8px 10px;margin-bottom:8px;box-shadow:0 1px 2px #0001"><div style="font-weight:800;display:flex;justify-content:space-between;gap:8px"><span>'+(dhV=='ma'?esc(mv(d0.ma))+' <small style="font-weight:400;color:#666">'+esc(d0.ten||'')+' · '+esc(d0.cty||'')+'</small>':esc(k)+(d0.dc?' <small style="font-weight:400;color:#666">📍 '+esc(d0.dc)+'</small>':''))+'</span><span style="color:#1e40af;white-space:nowrap">'+tn(s)+' bao</span></div>'+L.map(function(d){return dhRow(d,dhV)}).join('')+'</div>'}).join('')}
+ o.innerHTML='<div style="background:#e5f0e7;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px">'+a.length+' dòng · '+Object.keys(nk).length+' khách · tổng <b>'+tn(tot)+'</b> bao'+(hid>0?' · <a href="#" onclick="dhWk=\'all\';dhSt=\'\';drawDh();return false">đang ẩn '+hid+' dòng khác, xem tất cả</a>':'')+'</div>'+ks.map(function(k){var L=g[k],s=L.reduce(function(n,d){return n+(+d.sl||0)},0),d0=L[0];return'<div style="background:var(--iv);border-radius:10px;padding:8px 10px;margin-bottom:8px;box-shadow:0 1px 2px #0001"><div style="font-weight:800;display:flex;justify-content:space-between;gap:8px"><span>'+(dhV=='ma'?esc(mv(d0.ma))+' <small style="font-weight:400;color:#666">'+esc(d0.ten||'')+' · '+esc(d0.cty||'')+'</small>':esc(k)+(d0.dc?' <small style="font-weight:400;color:#666">📍 '+esc(d0.dc)+'</small>':''))+'</span><span style="color:#1e40af;white-space:nowrap">'+tn(s)+' bao</span></div>'+L.map(function(d){return dhRow(d,dhV)}).join('')+'</div>'}).join('')}
 function dhListNo(o){var now=Date.now(),a=dhAll().filter(function(d){return d.gi&&!d.tp}).sort(function(x,y){return x.gi-y.gi});
  if(!a.length){o.innerHTML='<p style="color:#888">Không có công nợ. (Công nợ = dòng đã giao nhưng chưa thanh toán.)</p>';return}
  var g={},T=0,B=0,K=0;a.forEach(function(d){(g[d.kh]=g[d.kh]||[]).push(d)});
